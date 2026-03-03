@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icon.ico') }}">
+    <title>IPXCopilot-11B API Test Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            --pattern-size: 75px;
+            --pattern-alpha: 0.1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #171717;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+
+            position: relative;
+            z-index: 0;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: url("{{ url_for('static', filename='pattern_large.png') }}");
+            background-repeat: repeat;
+            background-size: var(--pattern-size) var(--pattern-size);
+            opacity: var(--pattern-alpha);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+
+        .header p {
+            color: #aaa;
+        }
+
+        .api-section {
+            background-color: #212121;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #3a82f7;
+            padding-bottom: 10px;
+            color: #ffffff;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #ccc;
+        }
+
+        input, textarea, button {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 16px;
+            background-color: #303030;
+            color: #e0e0e0;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        button {
+            background-color: #3a82f7;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s ease, transform 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #2f6fe2;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .response-area {
+            background-color: #303030;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            min-height: 100px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            color: #ddd;
+        }
+
+        .success {
+            background: #2e4938;
+            border-color: #3a6f52;
+            color: #b2f5c0;
+        }
+
+        .error {
+            background: #5a2e2e;
+            border-color: #a14444;
+            color: #f5b2b2;
+        }
+
+        .loading {
+            background: #534c2e;
+            border-color: #d1bc60;
+            color: #f3e9b5;
+        }
+
+        .image-preview {
+            max-width: 300px;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+            border: 1px solid #444;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 10px;
+            color: #ccc;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>IPXCopilot-11B</h1>
+        </div>
+        
+        <!-- Image Processing Section -->
+        <div class="api-section">
+            <h2 class="section-title">Processing</h2>
+            <div class="grid">
+                <div>
+                    <div class="form-group">
+                        <label for="text-input">Question about the image:</label>
+                        <textarea id="text-input" placeholder="Describe this image">Describe this image</textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="image-input">Select an image (optional):</label>
+                        <input type="file" id="image-input" accept="image/*">
+                        <img id="image-preview" class="image-preview" alt="Preview">
+                    </div>
+                    
+                    <button type="button" id="process-btn">Process</button>
+                </div>
+                
+                <div>
+                    <div id="process-response" class="response-area">Enter text and click process</div>
+                </div>
+            </div>
+        </div>
+        <!-- Face Analysis Section -->
+        <div class="api-section">
+            <h2 class="section-title">Face Analysis</h2>
+            <div class="grid">
+                <div>
+                    <div class="form-group">
+                        <label for="face-image-input">Select a face image:</label>
+                        <input type="file" id="face-image-input" accept="image/*">
+                        <img id="face-image-preview" class="image-preview" alt="Preview">
+                    </div>
+
+                    <button type="button" id="face-btn">Analyze Face</button>
+                </div>
+
+                <div>
+                    <div id="face-response" class="response-area">Select an image and click analyze</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Car Analysis Section -->
+        <div class="api-section">
+            <h2 class="section-title">Car Analysis</h2>
+            <div class="grid">
+                <div>
+                    <div class="form-group">
+                        <label for="car-image-input">Select a car image:</label>
+                        <input type="file" id="car-image-input" accept="image/*">
+                        <img id="car-image-preview" class="image-preview" alt="Preview">
+                    </div>
+
+                    <button type="button" id="car-btn">Analyze Car</button>
+                </div>
+
+                <div>
+                    <div id="car-response" class="response-area">Select an image and click analyze</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Documentation -->
+        <div class="api-section">
+            <h2 class="section-title">Documentation</h2>
+            <h3>Endpoints:</h3>
+            <ul>
+                <li><strong>POST /process</strong> - Processes image with question</li>
+                <li><strong>POST /getfaceinfo</strong> - Analyzes face image</li>
+                <li><strong>POST /getcarinfo</strong> - Analyzes car image</li>
+            </ul>
+
+            <h3>cURL Examples:</h3>
+            <div class="response-area">curl -X POST http://localhost:8085/process \
+  -F 'text_field=Describe this image' \
+  -F 'image=@your_image.jpg'
+
+curl -X POST http://localhost:8085/getfaceinfo \
+  -F 'image=@your_face.jpg'
+
+curl -X POST http://localhost:8085/getcarinfo \
+  -F 'image=@your_car.jpg'</div>
+        </div>
+
+        </div>
+    </div>
+
+    <script>
+        console.log('Script loaded');
+        
+        // Wait for DOM to load
+        window.addEventListener('load', function() {
+            console.log('DOM loaded, setting up events...');
+
+            // Process button
+            const processBtn = document.getElementById('process-btn');
+            const processResponse = document.getElementById('process-response');
+            const textInput = document.getElementById('text-input');
+            const imageInput = document.getElementById('image-input');
+            
+            if (processBtn && processResponse && textInput && imageInput) {
+                console.log('Processing elements found');
+                
+                processBtn.addEventListener('click', function() {
+                    console.log('Process button clicked!');
+                    
+                    const text = textInput.value.trim();
+                    const file = imageInput.files[0];
+                    
+                    if (!text) {
+                        alert('Enter a question about the image');
+                        return;
+                    }
+                    
+                    console.log('Preparing request...');
+                    
+                    const formData = new FormData();
+                    formData.append('text_field', text);
+                    if (file) {
+                        formData.append('image', file);
+                    }
+                    
+                    processBtn.disabled = true;
+                    processResponse.className = 'response-area loading';
+                    processResponse.textContent = 'Processing image...';
+                    
+                    const startTime = Date.now();
+                    
+                    fetch('/process', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => {
+                        console.log('Processing response:', response.status);
+                        if (!response.ok) {
+                            return response.json().then(err => {
+                                throw new Error(err.error || 'Request error');
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+                        console.log('Processing completed in', duration, 's');
+                        
+                        processResponse.className = 'response-area success';
+                        processResponse.textContent = '✅ Processed in ' + duration + 's\n\n' + data;
+                    })
+                    .catch(error => {
+                        console.error('Processing error:', error);
+                        processResponse.className = 'response-area error';
+                        processResponse.textContent = '❌ Error: ' + error.message;
+                    })
+                    .finally(() => {
+                        processBtn.disabled = false;
+                    });
+                });
+            } else {
+                console.error('Processing elements not found');
+            }
+            
+            // Image preview
+            const imagePreview = document.getElementById('image-preview');
+            
+            if (imageInput && imagePreview) {
+                console.log('Setting up image preview');
+                
+                imageInput.addEventListener('change', function() {
+                    console.log('Image file selected');
+                    
+                    if (this.files && this.files[0]) {
+                        const reader = new FileReader();
+                        
+                        reader.onload = function(e) {
+                            imagePreview.src = e.target.result;
+                            imagePreview.style.display = 'block';
+                        };
+                        
+                        reader.readAsDataURL(this.files[0]);
+                    } else {
+                        imagePreview.style.display = 'none';
+                    }
+                });
+            }
+
+            // Face analysis
+            const faceBtn = document.getElementById('face-btn');
+            const faceResponse = document.getElementById('face-response');
+            const faceInput = document.getElementById('face-image-input');
+            const facePreview = document.getElementById('face-image-preview');
+
+            if (faceBtn && faceResponse && faceInput) {
+                faceBtn.addEventListener('click', function() {
+                    const file = faceInput.files[0];
+                    if (!file) {
+                        alert('Select a face image');
+                        return;
+                    }
+
+                    const formData = new FormData();
+                    formData.append('image', file);
+
+                    faceBtn.disabled = true;
+                    faceResponse.className = 'response-area loading';
+                    faceResponse.textContent = 'Processing image...';
+
+                    const startTime = Date.now();
+
+                    fetch('/getfaceinfo', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            return response.json().then(err => {
+                                throw new Error(err.error || 'Request error');
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+                        faceResponse.className = 'response-area success';
+                        faceResponse.textContent = '✅ Processed in ' + duration + 's\n\n' + data;
+                    })
+                    .catch(error => {
+                        faceResponse.className = 'response-area error';
+                        faceResponse.textContent = '❌ Error: ' + error.message;
+                    })
+                    .finally(() => {
+                        faceBtn.disabled = false;
+                    });
+                });
+            }
+
+            if (faceInput && facePreview) {
+                faceInput.addEventListener('change', function() {
+                    if (this.files && this.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            facePreview.src = e.target.result;
+                            facePreview.style.display = 'block';
+                        };
+                        reader.readAsDataURL(this.files[0]);
+                    } else {
+                        facePreview.style.display = 'none';
+                    }
+                });
+            }
+
+            // Car analysis
+            const carBtn = document.getElementById('car-btn');
+            const carResponse = document.getElementById('car-response');
+            const carInput = document.getElementById('car-image-input');
+            const carPreview = document.getElementById('car-image-preview');
+
+            if (carBtn && carResponse && carInput) {
+                carBtn.addEventListener('click', function() {
+                    const file = carInput.files[0];
+                    if (!file) {
+                        alert('Select a car image');
+                        return;
+                    }
+
+                    const formData = new FormData();
+                    formData.append('image', file);
+
+                    carBtn.disabled = true;
+                    carResponse.className = 'response-area loading';
+                    carResponse.textContent = 'Processing image...';
+
+                    const startTime = Date.now();
+
+                    fetch('/getcarinfo', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            return response.json().then(err => {
+                                throw new Error(err.error || 'Request error');
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+                        carResponse.className = 'response-area success';
+                        carResponse.textContent = '✅ Processed in ' + duration + 's\n\n' + data;
+                    })
+                    .catch(error => {
+                        carResponse.className = 'response-area error';
+                        carResponse.textContent = '❌ Error: ' + error.message;
+                    })
+                    .finally(() => {
+                        carBtn.disabled = false;
+                    });
+                });
+            }
+
+            if (carInput && carPreview) {
+                carInput.addEventListener('change', function() {
+                    if (this.files && this.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            carPreview.src = e.target.result;
+                            carPreview.style.display = 'block';
+                        };
+                        reader.readAsDataURL(this.files[0]);
+                    } else {
+                        carPreview.style.display = 'none';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
